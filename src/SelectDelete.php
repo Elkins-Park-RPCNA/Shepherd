@@ -141,7 +141,7 @@ require_once __DIR__ . '/Include/Header.php';
                 .then(function(r) { return r.json(); })
                 .then(function(data) {
                     if (data.success) { window.location.reload(); }
-                    else { bootbox.alert(data.message || <?= InputUtils::jsonEncodeForScript(gettext('Failed to move donations.')) ?>); }
+                    else { bootbox.alert(window.CRM.escapeHtml(data.message || <?= InputUtils::jsonEncodeForScript(gettext('Failed to move donations.')) ?>)); }
                 })
                 .catch(function() {
                     bootbox.alert(<?= InputUtils::jsonEncodeForScript(gettext('An error occurred while moving donations.')) ?>);
@@ -250,7 +250,7 @@ require_once __DIR__ . '/Include/Header.php';
                         if (data.success) {
                             window.location.href = window.CRM.root + '/people/family';
                         } else {
-                            bootbox.alert(data.message || <?= InputUtils::jsonEncodeForScript(gettext('Delete failed')) ?>);
+                            bootbox.alert(window.CRM.escapeHtml(data.message || <?= InputUtils::jsonEncodeForScript(gettext('Delete failed')) ?>));
                         }
                     })
                     .catch(function() {

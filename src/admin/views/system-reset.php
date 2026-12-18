@@ -230,7 +230,7 @@ $(document).ready(function () {
                             message: '<p>' + i18next.t('The database has been cleared. The system is ready for a fresh start.') + '</p>' +
                                      '<div class="alert alert-info mb-0">' +
                                      '<strong>' + i18next.t('Default admin credentials') + ':</strong><br>' +
-                                     '<code>' + username + '</code> / <code>' + password + '</code>' +
+                                     '<code>' + window.CRM.escapeHtml(username) + '</code> / <code>' + window.CRM.escapeHtml(password) + '</code>' +
                                      '</div>',
                             callback: function () {
                                 window.location.href = window.CRM.root + "/";
@@ -244,7 +244,7 @@ $(document).ready(function () {
                         }
                         bootbox.alert({
                             title: '<i class="fa-solid fa-circle-exclamation text-danger me-2"></i>' + i18next.t('Error'),
-                            message: msg
+                            message: window.CRM.escapeHtml(msg)
                         });
                         $("#resetBtn").prop("disabled", false).html(
                             '<i class="fa-solid fa-trash me-2"></i>' + i18next.t('Reset Database')
