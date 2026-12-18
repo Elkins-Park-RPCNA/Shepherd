@@ -328,6 +328,24 @@ export const mailTasks = {
   }
 };
 
+/**
+ * The TOTP secret of the admin enrolled during a fresh-install run, kept on the
+ * node side so later tests and specs can sign in with it.
+ */
+export function freshInstallFactorTasks() {
+  let enrollmentSecret: string | null = null;
+  return {
+    'freshInstall:rememberFactor'(secret: string) {
+      enrollmentSecret = secret;
+      return null;
+    },
+    'freshInstall:factor'() {
+      if (!enrollmentSecret) throw new Error('Run fresh-install enrollment before subsequent specs');
+      return enrollmentSecret;
+    },
+  };
+}
+
 export function setupCommonNodeEvents(on: any, config: any, extraTasks: Record<string, any> = {}) {
   // cypress-terminal-report logs printer for CI debugging
   try {

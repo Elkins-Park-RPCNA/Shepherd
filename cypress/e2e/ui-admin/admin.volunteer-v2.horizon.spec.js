@@ -52,7 +52,12 @@ function isoDate(offsetDays) {
 
 /** The screen's own short date (webpack/ministries/components/ui.ts shortDate). */
 function shortDate(offsetDays) {
-    return localDate(offsetDays).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+    const date = localDate(offsetDays);
+    return date.toLocaleDateString(undefined, {
+        month: "short",
+        day: "numeric",
+        year: date.getFullYear() === new Date().getFullYear() ? undefined : "numeric",
+    });
 }
 
 function weekly(title, from, to, extra = {}) {
@@ -190,6 +195,7 @@ describe("Volunteer v2 D31 — schedules follow events that exist, up to the hor
 
     after(() => {
         cleanupFixtures();
+        admin("POST", HORIZON_URL, { value: "8" });
         admin("POST", DEFAULT_TYPE_URL, { value: "" });
         admin("POST", SETTING_URL, { value: "v1" });
     });

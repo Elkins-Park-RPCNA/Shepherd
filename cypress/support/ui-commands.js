@@ -16,10 +16,10 @@ import { completeLogin, validateAuthenticatedSession } from "./authentication";
  * @param {string} sessionName - Unique identifier for this session (e.g., 'admin-session')
  * @param {string} username - The username to authenticate with
  * @param {string} password - The password to authenticate with
- * @param {{ forceLogin?: boolean }} options - Additional behavior flags
+ * @param {{ forceLogin?: boolean, secret?: string }} options - Additional behavior flags; `secret` is the TOTP secret of an account enrolled during the run
  */
 Cypress.Commands.add('setupLoginSession', (sessionName, username, password, options = {}) => {
-    const { forceLogin = false, validate } = options;
+    const { forceLogin = false, validate, secret } = options;
     const uniqueSuffix = forceLogin ? `-${Date.now()}-${Math.random().toString(36).slice(2, 8)}` : '';
     const effectiveSessionName = `${sessionName}${uniqueSuffix}`;
 
@@ -36,7 +36,7 @@ Cypress.Commands.add('setupLoginSession', (sessionName, username, password, opti
             cy.get('input[name=Password]').type(password + '{enter}', { log: false });
             // Wait for redirect away from session/login pages
             // ChurchCRM's login page is /session/begin, not /login
-            completeLogin(username, { validate: validate ?? defaultValidate });
+            completeLogin(username, { secret, validate: validate ?? defaultValidate });
         },
         {
             validate: validate ?? defaultValidate

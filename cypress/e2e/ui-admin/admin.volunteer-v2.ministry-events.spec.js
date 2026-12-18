@@ -9,6 +9,7 @@
  */
 
 const SETTING_URL = "/admin/api/system/config/sVolunteerVersion";
+const HORIZON_URL = "/admin/api/system/config/iVolunteerSchedulingHorizonWeeks";
 const MINISTRIES_URL = "/api/ministries/ministries";
 const GROUPS_URL = "/api/groups";
 
@@ -183,6 +184,8 @@ after(() => {
 describe("Volunteer v2 — the ministry Calendar tab (D24) and the headcount card (D26)", () => {
     before(() => {
         admin("POST", SETTING_URL, { value: "v2" });
+        // The series below reach 50 days ahead, inside the default 8-week horizon.
+        admin("POST", HORIZON_URL, { value: "8" });
         cleanupFixtures();
 
         admin("POST", MINISTRIES_URL, { name: MINISTRY_NAME, description: "Calendar tab fixture", sundaySchool: true }, 201).then((resp) => {

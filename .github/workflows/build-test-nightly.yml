@@ -47,7 +47,8 @@ permissions:
 
 on:
   schedule:
-    - cron: '0 3 * * *'  # offset from build-test-package.yml (0 2) to avoid runner contention
+    # Weekly (Mondays): master changes rarely, so a daily run re-tests the same commit.
+    - cron: '0 3 * * 1'  # offset from build-test-package.yml (0 2) to avoid runner contention
   workflow_dispatch:
   release:
     types: [published]

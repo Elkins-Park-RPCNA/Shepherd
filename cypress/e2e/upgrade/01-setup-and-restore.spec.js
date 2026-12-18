@@ -1,5 +1,8 @@
 /// <reference types="cypress" />
 
+import { completeLogin } from "../../support/authentication";
+import { enrollFreshAdmin, finishFreshAdminLogin } from "../../support/fresh-install-auth";
+
 /**
  * Upgrade Restore Test — ChurchCRM 6.0.0 → current
  *
@@ -10,6 +13,9 @@
  * Upgrade source: ChurchCRM 6.0.0 → current
  *   Password format: SHA-256 salted (migrated silently to bcrypt on first login;
  *   no forced password change required)
+ *
+ * Every admin must enroll in 2FA before using the system, so the spec enrolls
+ * the fresh-install admin in Step 1 and the restored admin in Step 2.5.
  *
  * Environment variables:
  *   CYPRESS_UPGRADE_SQL_FILE              — path to the SQL file to restore (relative to project root)
@@ -56,6 +62,17 @@ describe('Upgrade via Restore', () => {
     // Effective password for all Step 3 verification logins: the forced-change value when
     // the source requires it, otherwise the original restored password (silent migration).
     let verifyPassword = upgradeAdminPass;
+
+    const submitLogin = (username, password) => {
+        cy.visit('/login');
+        cy.get('input[name=User]').type(username);
+        cy.get('input[name=Password]').type(password + '{enter}');
+    };
+
+    const enrolledFactor = () => cy.task('freshInstall:factor', null, { log: false });
+
+    // The restored admin is past password change and 2FA when the API answers.
+    const validateUpgradedAdmin = () => cy.request('/api/persons/latest').its('status').should('eq', 200);
 
     before(() => {
         cy.rememberTestEnv([
@@ -125,10 +142,8 @@ describe('Upgrade via Restore', () => {
             cy.url({ timeout: 10000 }).should('include', '/session/begin');
         });
 
-        it('should complete forced password change', () => {
-            cy.visit('/login');
-            cy.get('input[name=User]').type(setupAdmin.username);
-            cy.get('input[name=Password]').type(setupAdmin.password + '{enter}');
+        it('should complete forced password change and 2FA enrollment', () => {
+            submitLogin(setupAdmin.username, setupAdmin.password);
             cy.url({ timeout: 15000 }).should('include', '/changepassword');
 
             cy.get('#OldPassword').type(setupAdmin.password);
@@ -136,13 +151,13 @@ describe('Upgrade via Restore', () => {
             cy.get('#NewPassword2').type(newAdminPassword);
             cy.get('button[type=submit]').click();
 
+            enrollFreshAdmin();
             cy.url({ timeout: 15000 }).should('include', '/admin/system/church-info');
         });
 
         it('should fill church info to complete first-run setup', () => {
-            cy.visit('/login');
-            cy.get('input[name=User]').type(setupAdmin.username);
-            cy.get('input[name=Password]').type(newAdminPassword + '{enter}');
+            submitLogin(setupAdmin.username, newAdminPassword);
+            finishFreshAdminLogin();
             cy.url({ timeout: 15000 }).should('include', '/admin/system/church-info');
 
             cy.get('#sChurchCountry', { timeout: 10000 }).siblings('.ts-wrapper').should('exist');
@@ -167,10 +182,8 @@ describe('Upgrade via Restore', () => {
         });
 
         it('should verify fresh install is working', () => {
-            cy.visit('/login');
-            cy.get('input[name=User]').type(setupAdmin.username);
-            cy.get('input[name=Password]').type(newAdminPassword + '{enter}');
-            cy.url({ timeout: 15000 }).should('not.include', '/session/begin');
+            submitLogin(setupAdmin.username, newAdminPassword);
+            finishFreshAdminLogin();
             cy.get('.page, .page-wrapper, .navbar').should('exist');
         });
     });
@@ -182,20 +195,16 @@ describe('Upgrade via Restore', () => {
         });
 
         it('should navigate to restore page', () => {
-            cy.visit('/login');
-            cy.get('input[name=User]').type(setupAdmin.username);
-            cy.get('input[name=Password]').type(newAdminPassword + '{enter}');
-            cy.url({ timeout: 15000 }).should('not.include', '/session/begin');
+            submitLogin(setupAdmin.username, newAdminPassword);
+            finishFreshAdminLogin();
 
             cy.visit('/admin/system/restore');
             cy.contains('Restore Database').should('be.visible');
         });
 
         it('should restore the old SQL file and auto-upgrade', () => {
-            cy.visit('/login');
-            cy.get('input[name=User]').type(setupAdmin.username);
-            cy.get('input[name=Password]').type(newAdminPassword + '{enter}');
-            cy.url({ timeout: 15000 }).should('not.include', '/session/begin');
+            submitLogin(setupAdmin.username, newAdminPassword);
+            finishFreshAdminLogin();
 
             cy.visit('/admin/system/restore');
 
@@ -219,26 +228,20 @@ describe('Upgrade via Restore', () => {
         });
     });
 
-    // Step 2.5 only runs for sources that force a password change after migration
-    // (ChurchInfo 1.x / MD5). For ChurchCRM 6.x (SHA-256 silent migration) it is skipped.
-    // The flag is assigned in before(), so the suite must skip at runtime.
-    describe('Step 2.5: Complete Forced Password Change (MD5 Migration)', () => {
-        before(function () {
-            if (!forcesPasswordChange) {
-                this.skip();
-            }
-        });
-
+    describe('Step 2.5: Secure the Restored Admin Account', () => {
         // The restored legacy account authenticates via the MD5 fallback in
         // User::isPasswordValid(), which forces a password change on that first
         // login (the weak, potentially-compromised MD5 plaintext must not remain
         // in use just because the stored hash got upgraded to bcrypt). This is the
         // one and only login that uses the original restored credentials — every
         // later login in this spec uses postUpgradePassword.
-        it('should force a password change after the MD5-migrated login', () => {
-            cy.visit('/login');
-            cy.get('input[name=User]').type(upgradeAdminUser);
-            cy.get('input[name=Password]').type(upgradeAdminPass + '{enter}');
+        // Only ChurchInfo 1.x / MD5 sources force it; ChurchCRM 6.x migrates
+        // SHA-256 silently. The flag is assigned in before(), so skip at runtime.
+        it('should force a password change after the MD5-migrated login', function () {
+            if (!forcesPasswordChange) {
+                this.skip();
+            }
+            submitLogin(upgradeAdminUser, upgradeAdminPass);
             cy.url({ timeout: 30000 }).should('include', '/changepassword');
 
             cy.get('#OldPassword').type(upgradeAdminPass);
@@ -248,6 +251,14 @@ describe('Upgrade via Restore', () => {
 
             cy.url({ timeout: 15000 }).should('not.include', '/changepassword');
         });
+
+        // The restored database replaces the fresh-install users, so its admin
+        // has no second factor yet.
+        it('should enroll the restored admin in mandatory 2FA', () => {
+            submitLogin(upgradeAdminUser, verifyPassword);
+            enrollFreshAdmin();
+            validateUpgradedAdmin();
+        });
     });
 
     describe('Step 3: Verify Upgraded System', () => {
@@ -256,7 +267,12 @@ describe('Upgrade via Restore', () => {
         // restored password for sources with silent migration (e.g. ChurchCRM 6.0.0).
         // cy.setupLoginSession() validates the session cookie so stale caches are detected.
         beforeEach(() => {
-            cy.setupLoginSession('upgraded-admin', upgradeAdminUser, verifyPassword);
+            enrolledFactor().then((secret) => {
+                cy.setupLoginSession('upgraded-admin', upgradeAdminUser, verifyPassword, {
+                    secret,
+                    validate: validateUpgradedAdmin,
+                });
+            });
         });
 
         it('should show the login page after upgrade', () => {
@@ -270,12 +286,12 @@ describe('Upgrade via Restore', () => {
         it('should login with the upgraded admin credentials', () => {
             cy.clearCookies();
             cy.clearLocalStorage();
-            cy.visit('/login');
-            cy.get('input[name=User]').type(upgradeAdminUser);
-            cy.get('input[name=Password]').type(verifyPassword + '{enter}');
+            submitLogin(upgradeAdminUser, verifyPassword);
             // After a successful upgrade, admin credentials must work (post-change for MD5,
             // original restored password for SHA-256 silent migration).
-            cy.url({ timeout: 30000 }).should('not.include', '/session/begin');
+            enrolledFactor().then((secret) =>
+                completeLogin(upgradeAdminUser, { secret, validate: validateUpgradedAdmin }),
+            );
         });
 
         it('should report current software version and healthy API after upgrade', () => {

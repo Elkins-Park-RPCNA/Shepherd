@@ -1,5 +1,6 @@
 import { defineConfig } from 'cypress'
 import base from './base.config'
+import { freshInstallFactorTasks, setupCommonNodeEvents } from './_shared'
 
 export default defineConfig({
   ...base,
@@ -28,6 +29,9 @@ export default defineConfig({
   e2e: {
     ...base.e2e,
     baseUrl: process.env.CYPRESS_BASE_URL || 'http://localhost:8081/',
-    specPattern: ['cypress/e2e/upgrade/**/*.spec.js']
+    specPattern: ['cypress/e2e/upgrade/**/*.spec.js'],
+    setupNodeEvents(on, config) {
+      return setupCommonNodeEvents(on, config, freshInstallFactorTasks());
+    }
   }
 })
