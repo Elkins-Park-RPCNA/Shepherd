@@ -47,7 +47,7 @@ declare namespace Cypress {
       sessionName: string,
       username: string,
       password: string,
-      options?: { forceLogin?: boolean; validate?: () => void }
+      options?: { forceLogin?: boolean; validate?: () => void; secret?: string }
     ): Chainable<void>;
 
     /**
