@@ -36,7 +36,7 @@ jobs:
     timeout-minutes: 15
     permissions:
       contents: read
-    runs-on: ${{ github.ref == 'refs/heads/master' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && 'shepherd-vps' || 'ubuntu-24.04' }}
+    runs-on: ${{ github.ref == 'refs/heads/master' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && 'ep-vps' || 'ubuntu-24.04' }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
