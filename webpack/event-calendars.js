@@ -103,7 +103,7 @@ window.moveEventModal = {
     window.moveEventModal.revertFunc = revertFunc;
     window.moveEventModal.event = event;
     bootbox.confirm({
-      title: `<i class="fa-solid fa-calendar-days me-2 text-primary"></i>${event.title}`,
+      title: `<i class="fa-solid fa-calendar-days me-2 text-primary"></i>${escapeHtml(event.title)}`,
       message: window.moveEventModal.buildMessage(event.title, "From", originalStart, "To", newStart),
       buttons: window.moveEventModal.getButtons("Move"),
       callback: window.moveEventModal.modalCallBack,
@@ -123,7 +123,7 @@ window.moveEventModal = {
     window.moveEventModal.revertFunc = revertFunc;
     window.moveEventModal.event = event;
     bootbox.confirm({
-      title: `<i class="fa-solid fa-clock me-2 text-primary"></i>${event.title}`,
+      title: `<i class="fa-solid fa-clock me-2 text-primary"></i>${escapeHtml(event.title)}`,
       message: window.moveEventModal.buildMessage(event.title, "Old End", originalEnd, "New End", newEnd),
       buttons: window.moveEventModal.getButtons("Resize"),
       callback: window.moveEventModal.modalCallBack,

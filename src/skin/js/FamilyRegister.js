@@ -727,18 +727,20 @@
 
         let errorMessage = i18next.t("Sorry, we are unable to process your request at this point in time.");
 
+        const escapeText = (text) => $("<div>").text(String(text)).html();
+
         if (xhr.responseJSON && xhr.responseJSON.message) {
-          errorMessage = xhr.responseJSON.message;
+          errorMessage = escapeText(xhr.responseJSON.message);
         } else if (xhr.responseJSON && xhr.responseJSON.errors) {
           errorMessage = "<ul class='mb-0'>";
           for (const [field, error] of Object.entries(xhr.responseJSON.errors)) {
-            errorMessage += `<li><strong>${field}:</strong> ${error}</li>`;
+            errorMessage += `<li><strong>${escapeText(field)}:</strong> ${escapeText(error)}</li>`;
           }
           errorMessage += "</ul>";
         } else if (xhr.responseText) {
-          errorMessage = xhr.responseText;
+          errorMessage = escapeText(xhr.responseText);
         } else if (xhr.statusText) {
-          errorMessage = xhr.statusText;
+          errorMessage = escapeText(xhr.statusText);
         }
 
         bootbox.alert({
